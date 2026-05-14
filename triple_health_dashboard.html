@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>トリプルヘルス ダッシュボード</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#F0FAFA;color:#222;min-height:100vh;}
+
+/* ===== TOPBAR ===== */
+.topbar{background:#0F6E56;color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.15);}
+.topbar-left h1{font-size:16px;font-weight:700;letter-spacing:.03em;}
+.topbar-left p{font-size:11px;color:#A8E6DC;margin-top:2px;}
+.topbar-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.emp-select{font-size:13px;padding:7px 14px;border-radius:8px;border:2px solid #4DD9C0;background:#fff;color:#0F6E56;font-weight:700;cursor:pointer;min-width:200px;}
+.topbar-btn{background:#4DD9C0;color:#0F6E56;border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.topbar-btn:hover{background:#fff;}
+
+/* ===== WELCOME ===== */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:82vh;gap:14px;padding:40px;text-align:center;}
+.welcome-icon{font-size:48px;}
+.welcome h2{font-size:22px;color:#0F6E56;font-weight:700;}
+.welcome p{font-size:13px;color:#666;line-height:1.8;}
+
+/* ===== DASHBOARD ===== */
+.db{display:none;padding:14px 16px;}
+
+/* info + main grid */
+.outer{display:grid;grid-template-columns:126px 1fr;gap:12px;margin-bottom:12px;}
+.info-col{display:flex;flex-direction:column;gap:8px;}
+.ic{border:1.5px solid #4DD9C0;border-radius:10px;padding:8px 10px;background:#fff;box-shadow:0 1px 4px rgba(77,217,192,0.10);}
+.ic .lbl{font-size:9px;color:#0F6E56;font-weight:700;margin-bottom:2px;letter-spacing:.04em;}
+.ic .val{font-size:12px;font-weight:700;color:#222;line-height:1.35;}
+
+.main-col{display:flex;flex-direction:column;gap:10px;}
+.top-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mid-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.panel{background:#E8FAF7;border-radius:12px;padding:10px 14px;}
+.panel-title{font-size:11px;font-weight:700;color:#0F6E56;margin-bottom:6px;text-align:center;}
+.leg{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+.li{display:flex;align-items:center;gap:4px;font-size:9px;color:#555;}
+.ls{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+
+/* pie panel */
+.pie-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;}
+.pi{display:flex;flex-direction:column;justify-content:center;gap:7px;padding-left:8px;}
+.pr{font-size:10px;color:#666;}
+.pv{font-size:16px;font-weight:700;color:#222;}
+.pd{height:0.5px;background:#B0EDE3;margin:2px 0;}
+.pn{font-size:8px;color:#999;}
+
+/* ===== RANK SUMMARY ===== */
+.ranks-summary{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px;}
+.rk{background:#E8FAF7;border-radius:9px;padding:8px 3px;text-align:center;border:1px solid #B0EDE3;box-shadow:0 1px 3px rgba(77,217,192,0.08);}
+.rk .rl{font-size:8px;color:#0F6E56;font-weight:700;margin-bottom:4px;line-height:1.3;}
+.rk .rn{font-size:18px;font-weight:700;color:#0F6E56;}
+.rk .rt{font-size:9px;color:#888;}
+.rk .ru{font-size:9px;color:#0F6E56;margin-top:1px;}
+
+/* ===== COMMENT ===== */
+.cb{background:#E8FAF7;border-radius:10px;padding:12px 14px;margin-bottom:12px;border-left:3px solid #4DD9C0;}
+.ct{font-size:10px;font-weight:700;color:#0F6E56;margin-bottom:5px;letter-spacing:.04em;}
+.cx{font-size:11px;color:#333;line-height:1.8;}
+
+/* ===== DEPT RANK CHARTS ===== */
+.section-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:7px;border-bottom:2px solid #4DD9C0;}
+.section-hdr h2{font-size:13px;font-weight:700;color:#0F6E56;}
+.rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.rp{background:#fff;border:1px solid #B0EDE3;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(77,217,192,0.07);}
+.rp-title{font-size:12px;font-weight:700;color:#0F6E56;text-align:center;margin-bottom:3px;}
+.rp-sub{font-size:11px;color:#888;text-align:center;margin-bottom:8px;}
+
+@media print{
+  .topbar .topbar-btn{display:none;}
+  .emp-select{display:none;}
+  .welcome{display:none!important;}
+  .db{display:block!important;padding:6px;}
+  .topbar{position:relative;box-shadow:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>🌿 トリプルヘルス ダッシュボード</h1>
+    <p>個人ウェルビーイング レポート</p>
+  </div>
+  <div class="topbar-right">
+    <select class="emp-select" id="empSel" onchange="selectEmp()">
+      <option value="">── 従業員を選択してください ──</option>
+    </select>
+    <button class="topbar-btn" onclick="window.print()">🖨 印刷</button>
+  </div>
+</div>
+
+<div class="welcome" id="welcome">
+  <div class="welcome-icon">🌿</div>
+  <h2>従業員を選択してください</h2>
+  <p>右上のプルダウンから氏名を選ぶと<br>個人のウェルビーイングダッシュボードが表示されます。</p>
+</div>
+
+<div class="db" id="db">
+
+  <!-- ① 基本情報 + メインチャート -->
+  <div class="outer">
+    <div class="info-col">
+      <div class="ic"><div class="lbl">氏名</div><div class="val" id="i-name"></div></div>
+      <div class="ic"><div class="lbl">実施日</div><div class="val" id="i-date"></div></div>
+      <div class="ic"><div class="lbl">支店</div><div class="val" id="i-branch"></div></div>
+      <div class="ic"><div class="lbl">部署</div><div class="val" id="i-dept"></div></div>
+      <div class="ic"><div class="lbl">役職</div><div class="val" id="i-role"></div></div>
+    </div>
+    <div class="main-col">
+      <!-- レーダー + 生活習慣 -->
+      <div class="top-row">
+        <div class="panel">
+          <div class="leg">
+            <div class="li"><div class="ls" style="background:#2BBFA8;"></div>個人</div>
+            <div class="li"><div class="ls" style="background:#F5C842;border:1px dashed #b89600;"></div>部署平均</div>
+            <div class="li"><div class="ls" style="background:#F4A57A;border:1px dashed #c07040;"></div>全社</div>
+          </div>
+          <div style="position:relative;height:200px;"><canvas id="cRadar"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="leg">
+            <div class="li"><div class="ls" style="background:#2BBFA8;"></div>個人</div>
+            <div class="li"><div class="ls" style="background:#F5C842;border:1px dashed #b89600;"></div>部署平均</div>
+            <div class="li"><div class="ls" style="background:#F4A57A;border:1px dashed #c07040;"></div>全社</div>
+          </div>
+          <div style="position:relative;height:200px;"><canvas id="cLife"></canvas></div>
+        </div>
+      </div>
+      <!-- 退職リスク + プレゼンティーズム -->
+      <div class="mid-row">
+        <div class="panel">
+          <div class="panel-title">退職リスク</div>
+          <div style="position:relative;height:152px;"><canvas id="cRisk"></canvas></div>
+        </div>
+        <div class="panel pie-grid">
+          <div>
+            <div class="leg" style="margin-bottom:5px;">
+              <div class="li"><div class="ls" style="background:#2BBFA8;"></div>パフォーマンス</div>
+              <div class="li"><div class="ls" style="background:#A8E6DC;"></div>プレゼンティーズム</div>
+            </div>
+            <div style="position:relative;height:152px;"><canvas id="cPie"></canvas></div>
+          </div>
+          <div class="pi">
+            <div><div class="pr">パフォーマンス</div><div class="pv" id="p-perf">—</div></div>
+            <div class="pd"></div>
+            <div><div class="pr">プレゼンティーズム</div><div class="pv" id="p-pre">—</div></div>
+            <div class="pd"></div>
+            <div class="pn">※東大1項目法による算出</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 社内順位サマリー -->
+  <div class="ranks-summary" id="ranks-summary"></div>
+
+  <!-- ③ 上司向けコメント -->
+  <div class="cb">
+    <div class="ct">上司への声かけ・対応方法</div>
+    <div class="cx" id="comment"></div>
+  </div>
+
+  <!-- ④ 部署内 項目別順位グラフ -->
+  <div class="section-hdr">
+    <h2>📊 部署内 項目別順位グラフ</h2>
+  </div>
+  <div class="rank-grid" id="rank-grid"></div>
+
+</div>
+
+<script>
+var RADAR_SHORT=['安心感','上司関係','業務評価','モチベ','やりがい','チームワーク','同僚関係'];
+var RADAR_FULL=['職場の安心感','上司との関係','業務評価','モチベーション','やりがい','チームワーク','同僚との関係'];
+var LIFE_LABELS=['運動','入浴','睡眠','栄養'];
+var EMP=[{"date": "2026/03/01", "name": "久野佳枝", "role": "役員", "branch": "大阪", "dept": "役員", "radar": [74, 60, 76, 90, 86, 60, 60], "life": [50, 67, 50, 67], "perf": 80, "pre": 20, "comment": "真面目で責任感が強く、成果を重視して全力で仕事に取り組むタイプです。集中力が高い一方で休むことに罪悪感を抱き、疲れを溜めやすい傾向があります。体調変化に気づきにくく、糖質摂取で気分が乱れやすい面も。不公平感や批判に敏感で、孤立感や無力感を抱きやすく、人間関係のストレスが大きな負担となります。", "dAR": [74, 60, 76, 90, 86, 60, 60], "dAL": [50, 67, 50, 67], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 1, "dM": [{"n": "久野佳枝", "r": [74, 60, 76, 90, 86, 60, 60]}], "rR": [1, 1, 1, 1, 1, 1, 1], "oR": 8, "oT": 17}, {"date": "2026/03/01", "name": "森嶋基陽", "role": "正社員", "branch": "大阪", "dept": "RC事業部", "radar": [74, 90, 76, 50, 76, 80, 54], "life": [83, 50, 83, 100], "perf": 90, "pre": 10, "comment": "普段はポジティブで効率的に行動し、集中力や発想力に優れ、信頼されるタイプです。コミュニケーションも得意で良好な人間関係を築きますが、人と深く関わり続けるとストレスを抱えやすい傾向があります。特に睡眠不足になると不安やネガティブ思考に陥りやすく、行動力や体調にも影響が出やすいため注意が必要です。", "dAR": [67, 87, 57, 53, 63, 77, 53], "dAL": [66, 67, 50, 55], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 3, "dM": [{"n": "森嶋基陽", "r": [74, 90, 76, 50, 76, 80, 54]}, {"n": "竹山誠", "r": [54, 70, 50, 30, 46, 70, 46]}, {"n": "毛利聡信", "r": [74, 100, 46, 80, 66, 80, 60]}], "rR": [1, 2, 1, 2, 1, 1, 2], "oR": 10, "oT": 17}, {"date": "2026/03/01", "name": "竹山誠", "role": "正社員", "branch": "大阪", "dept": "RC事業部", "radar": [54, 70, 50, 30, 46, 70, 46], "life": [83, 67, 33, 33], "perf": 60, "pre": 40, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [67, 87, 57, 53, 63, 77, 53], "dAL": [66, 67, 50, 55], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 3, "dM": [{"n": "森嶋基陽", "r": [74, 90, 76, 50, 76, 80, 54]}, {"n": "竹山誠", "r": [54, 70, 50, 30, 46, 70, 46]}, {"n": "毛利聡信", "r": [74, 100, 46, 80, 66, 80, 60]}], "rR": [3, 3, 2, 3, 3, 3, 3], "oR": 17, "oT": 17}, {"date": "2026/03/01", "name": "上茂", "role": "正社員", "branch": "大阪", "dept": "管理職", "radar": [56, 50, 66, 70, 80, 60, 60], "life": [50, 67, 50, 67], "perf": 50, "pre": 50, "comment": "真面目で責任感が強く、成果を重視して全力で仕事に取り組むタイプです。集中力が高い一方で休むことに罪悪感を抱き、疲れを溜めやすい傾向があります。体調変化に気づきにくく、糖質摂取で気分が乱れやすい面も。不公平感や批判に敏感で、孤立感や無力感を抱きやすく、人間関係のストレスが大きな負担となります。", "dAR": [56, 50, 66, 70, 80, 60, 60], "dAL": [50, 67, 50, 67], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 1, "dM": [{"n": "上茂", "r": [56, 50, 66, 70, 80, 60, 60]}], "rR": [1, 1, 1, 1, 1, 1, 1], "oR": 15, "oT": 17}, {"date": "2026/03/01", "name": "佐藤陽子", "role": "正社員", "branch": "大阪", "dept": "事務・システムグループ", "radar": [76, 100, 70, 60, 60, 100, 86], "life": [67, 50, 17, 33], "perf": 70, "pre": 30, "comment": "普段はポジティブで効率的に行動し、集中力や発想力に優れ、信頼されるタイプです。コミュニケーションも得意で良好な人間関係を築きますが、人と深く関わり続けるとストレスを抱えやすい傾向があります。特に睡眠不足になると不安やネガティブ思考に陥りやすく、行動力や体調にも影響が出やすいため注意が必要です。", "dAR": [77, 93, 74, 77, 79, 90, 75], "dAL": [67, 28, 28, 39], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 3, "dM": [{"n": "佐藤陽子", "r": [76, 100, 70, 60, 60, 100, 86]}, {"n": "池永智美", "r": [70, 80, 66, 80, 80, 70, 54]}, {"n": "久保智紗都", "r": [86, 100, 86, 90, 96, 100, 86]}], "rR": [2, 1, 2, 3, 3, 1, 1], "oR": 7, "oT": 17}, {"date": "2026/03/01", "name": "吉中穣", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [66, 100, 70, 90, 76, 100, 74], "life": [50, 33, 17, 33], "perf": 70, "pre": 30, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [5, 1, 4, 2, 3, 1, 4], "oR": 4, "oT": 17}, {"date": "2026/03/01", "name": "森賢一", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [54, 60, 60, 60, 60, 60, 54], "life": [67, 83, 17, 33], "perf": 90, "pre": 10, "comment": "真面目で責任感が強く、成果を重視して全力で仕事に取り組むタイプです。集中力が高い一方で休むことに罪悪感を抱き、疲れを溜めやすい傾向があります。体調変化に気づきにくく、糖質摂取で気分が乱れやすい面も。不公平感や批判に敏感で、孤立感や無力感を抱きやすく、人間関係のストレスが大きな負担となります。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [7, 5, 6, 6, 7, 6, 7], "oR": 16, "oT": 17}, {"date": "2026/03/01", "name": "毛利聡信", "role": "正社員", "branch": "大阪", "dept": "RC事業部", "radar": [74, 100, 46, 80, 66, 80, 60], "life": [33, 83, 33, 33], "perf": 20, "pre": 80, "comment": "普段はポジティブで効率的に行動し、集中力や発想力に優れ、信頼されるタイプです。コミュニケーションも得意で良好な人間関係を築きますが、人と深く関わり続けるとストレスを抱えやすい傾向があります。特に睡眠不足になると不安やネガティブ思考に陥りやすく、行動力や体調にも影響が出やすいため注意が必要です。", "dAR": [67, 87, 57, 53, 63, 77, 53], "dAL": [66, 67, 50, 55], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 3, "dM": [{"n": "森嶋基陽", "r": [74, 90, 76, 50, 76, 80, 54]}, {"n": "竹山誠", "r": [54, 70, 50, 30, 46, 70, 46]}, {"n": "毛利聡信", "r": [74, 100, 46, 80, 66, 80, 60]}], "rR": [2, 1, 3, 1, 2, 2, 1], "oR": 9, "oT": 17}, {"date": "2026/03/01", "name": "石飛光浩", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [96, 100, 86, 70, 86, 100, 86], "life": [50, 83, 50, 50], "perf": 70, "pre": 30, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [1, 2, 1, 5, 1, 2, 3], "oR": 2, "oT": 17}, {"date": "2026/03/01", "name": "岩田芳典", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [74, 80, 76, 100, 86, 100, 94], "life": [50, 50, 33, 33], "perf": 65, "pre": 35, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [3, 3, 3, 1, 2, 3, 2], "oR": 3, "oT": 17}, {"date": "2026/03/01", "name": "助信琢真", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [94, 80, 80, 80, 76, 80, 66], "life": [67, 33, 50, 50], "perf": 70, "pre": 30, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [2, 4, 2, 3, 4, 4, 6], "oR": 6, "oT": 17}, {"date": "2026/03/01", "name": "赤野眞央", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [74, 60, 60, 80, 66, 80, 74], "life": [50, 67, 50, 17], "perf": 50, "pre": 50, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [4, 6, 7, 4, 5, 5, 5], "oR": 12, "oT": 17}, {"date": "2026/03/01", "name": "吉川理恵", "role": "正社員", "branch": "大阪", "dept": "商品管理グループ", "radar": [86, 70, 86, 90, 90, 70, 80], "life": [67, 50, 50, 67], "perf": 90, "pre": 10, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [80, 70, 71, 70, 70, 80, 77], "dAL": [58, 75, 42, 50], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 2, "dM": [{"n": "吉川理恵", "r": [86, 70, 86, 90, 90, 70, 80]}, {"n": "山之上美奈", "r": [74, 70, 56, 50, 50, 90, 74]}], "rR": [1, 1, 1, 1, 1, 2, 1], "oR": 5, "oT": 17}, {"date": "2026/03/01", "name": "山之上美奈", "role": "正社員", "branch": "大阪", "dept": "商品管理グループ", "radar": [74, 70, 56, 50, 50, 90, 74], "life": [50, 100, 33, 33], "perf": 80, "pre": 20, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [80, 70, 71, 70, 70, 80, 77], "dAL": [58, 75, 42, 50], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 2, "dM": [{"n": "吉川理恵", "r": [86, 70, 86, 90, 90, 70, 80]}, {"n": "山之上美奈", "r": [74, 70, 56, 50, 50, 90, 74]}], "rR": [2, 2, 2, 2, 2, 1, 2], "oR": 13, "oT": 17}, {"date": "2026/03/01", "name": "池永智美", "role": "正社員", "branch": "大阪", "dept": "事務・システムグループ", "radar": [70, 80, 66, 80, 80, 70, 54], "life": [83, 17, 33, 50], "perf": 90, "pre": 10, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [77, 93, 74, 77, 79, 90, 75], "dAL": [67, 28, 28, 39], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 3, "dM": [{"n": "佐藤陽子", "r": [76, 100, 70, 60, 60, 100, 86]}, {"n": "池永智美", "r": [70, 80, 66, 80, 80, 70, 54]}, {"n": "久保智紗都", "r": [86, 100, 86, 90, 96, 100, 86]}], "rR": [3, 3, 3, 2, 2, 3, 3], "oR": 11, "oT": 17}, {"date": "2026/03/01", "name": "澤下竜伍", "role": "正社員", "branch": "大阪", "dept": "ホビー事業部", "radar": [66, 60, 70, 40, 66, 60, 100], "life": [50, 67, 17, 83], "perf": 80, "pre": 20, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [75, 77, 72, 74, 74, 83, 78], "dAL": [55, 59, 33, 43], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 7, "dM": [{"n": "吉中穣", "r": [66, 100, 70, 90, 76, 100, 74]}, {"n": "森賢一", "r": [54, 60, 60, 60, 60, 60, 54]}, {"n": "石飛光浩", "r": [96, 100, 86, 70, 86, 100, 86]}, {"n": "岩田芳典", "r": [74, 80, 76, 100, 86, 100, 94]}, {"n": "助信琢真", "r": [94, 80, 80, 80, 76, 80, 66]}, {"n": "赤野眞央", "r": [74, 60, 60, 80, 66, 80, 74]}, {"n": "澤下竜伍", "r": [66, 60, 70, 40, 66, 60, 100]}], "rR": [6, 7, 5, 7, 6, 7, 1], "oR": 14, "oT": 17}, {"date": "2026/03/01", "name": "久保智紗都", "role": "正社員", "branch": "大阪", "dept": "事務・システムグループ", "radar": [86, 100, 86, 90, 96, 100, 86], "life": [50, 17, 33, 33], "perf": 70, "pre": 30, "comment": "健康意識が高く前向きで、良い習慣を取り入れようと努力する真面目な人物です。責任感が強く職場でまとめ役を担うことも多い一方、自身の体質や状態を正しく理解できず、効果的でない健康対策に偏りがちです。また、「よく見られたい」という思いが強く、プライドも高いため、ミスや批判に対して非常に敏感で精神的に落ち込みやすい繊細さを持っています。自己肯定感が下がると心を閉ざしやすく、他者との距離が広がる傾向も見られます。", "dAR": [77, 93, 74, 77, 79, 90, 75], "dAL": [67, 28, 28, 39], "cAR": [73, 78, 69, 71, 73, 80, 71], "cAL": [59, 58, 38, 48], "dT": 3, "dM": [{"n": "佐藤陽子", "r": [76, 100, 70, 60, 60, 100, 86]}, {"n": "池永智美", "r": [70, 80, 66, 80, 80, 70, 54]}, {"n": "久保智紗都", "r": [86, 100, 86, 90, 96, 100, 86]}], "rR": [1, 2, 1, 1, 1, 2, 2], "oR": 1, "oT": 17}];
+
+// プルダウン構築
+var sel=document.getElementById('empSel');
+EMP.forEach(function(e,i){
+  var o=document.createElement('option');
+  o.value=i;
+  o.textContent=e.name+'（'+e.dept+'）';
+  sel.appendChild(o);
+});
+
+var CH={};
+function killCharts(){Object.values(CH).forEach(function(c){if(c)c.destroy();});CH={};}
+
+function selectEmp(){
+  var idx=sel.value;
+  if(idx===''){
+    document.getElementById('welcome').style.display='flex';
+    document.getElementById('db').style.display='none';
+    return;
+  }
+  document.getElementById('welcome').style.display='none';
+  document.getElementById('db').style.display='block';
+  render(EMP[+idx]);
+}
+
+function render(e){
+  // 基本情報
+  document.getElementById('i-name').textContent=e.name;
+  document.getElementById('i-date').textContent=e.date;
+  document.getElementById('i-branch').textContent=e.branch;
+  document.getElementById('i-dept').textContent=e.dept;
+  document.getElementById('i-role').textContent=e.role;
+  document.getElementById('p-perf').textContent=e.perf+'%';
+  document.getElementById('p-pre').textContent=e.pre+'%';
+  document.getElementById('comment').textContent=e.comment;
+
+  // 順位サマリー
+  document.getElementById('ranks-summary').innerHTML=
+    RADAR_FULL.map(function(l,i){
+      return '<div class="rk"><div class="rl">'+l+'</div><div><span class="rn">'+e.rR[i]+'</span><span class="rt"> / '+e.dT+'</span></div><div class="ru">位</div></div>';
+    }).join('')+
+    '<div class="rk"><div class="rl">全社総合</div><div><span class="rn">'+e.oR+'</span><span class="rt"> / '+e.oT+'</span></div><div class="ru">位</div></div>';
+
+  killCharts();
+
+  // レーダーチャート
+  CH.radar=new Chart(document.getElementById('cRadar'),{
+    type:'radar',
+    data:{labels:RADAR_SHORT,datasets:[
+      {label:'個人',data:e.radar,borderColor:'#2BBFA8',backgroundColor:'rgba(43,191,168,0.18)',pointBackgroundColor:'#2BBFA8',pointRadius:3,borderWidth:2},
+      {label:'部署平均',data:e.dAR,borderColor:'#F5C842',backgroundColor:'rgba(245,200,66,0.07)',pointBackgroundColor:'#F5C842',pointRadius:2,borderWidth:1.5,borderDash:[5,3]},
+      {label:'全社',data:e.cAR,borderColor:'#F4A57A',backgroundColor:'rgba(244,165,122,0.05)',pointBackgroundColor:'#F4A57A',pointRadius:2,borderWidth:1.5,borderDash:[2,3]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{r:{min:0,max:100,ticks:{stepSize:20,color:'#888',font:{size:8},backdropColor:'transparent'},
+        grid:{color:'rgba(0,0,0,0.07)'},angleLines:{color:'rgba(0,0,0,0.07)'},
+        pointLabels:{color:'#444',font:{size:9}}}}}
+  });
+
+  // 生活習慣横棒グラフ
+  CH.life=new Chart(document.getElementById('cLife'),{
+    type:'bar',
+    data:{labels:LIFE_LABELS,datasets:[
+      {label:'個人',data:e.life,backgroundColor:'#2BBFA8',borderRadius:3,borderSkipped:false},
+      {label:'部署平均',data:e.dAL,backgroundColor:'#F5C842',borderRadius:3,borderSkipped:false},
+      {label:'全社',data:e.cAL,backgroundColor:'#F4A57A',borderRadius:3,borderSkipped:false}
+    ]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+Math.round(c.parsed.x)+'%';}}}},
+      scales:{
+        x:{min:0,max:100,ticks:{color:'#888',font:{size:9},callback:function(v){return v+'%';}},grid:{color:'rgba(0,0,0,0.06)'}},
+        y:{ticks:{color:'#444',font:{size:11}},grid:{display:false}}}}
+  });
+
+  // 退職リスク
+  var wR=Math.max(0,Math.round((100-(e.radar[0]+e.radar[1]+e.radar[2])/3)/10));
+  var bR=Math.max(0,Math.round((100-(e.life[0]+e.life[1]+e.life[2]+e.life[3])/4)/10));
+  var mR=Math.max(0,Math.round((100-(e.radar[3]+e.radar[4])/2)/10));
+  CH.risk=new Chart(document.getElementById('cRisk'),{
+    type:'bar',
+    data:{labels:['職場環境のリスク','体のリスク','心のリスク'],
+      datasets:[{data:[wR,bR,mR],backgroundColor:['#2BBFA8','#4DD9C0','#A8E6DC'],borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{min:0,max:10,ticks:{color:'#888',font:{size:9},stepSize:1},grid:{color:'rgba(0,0,0,0.06)'}},
+        y:{ticks:{color:'#444',font:{size:10}},grid:{display:false}}}}
+  });
+
+  // プレゼンティーズム円グラフ
+  CH.pie=new Chart(document.getElementById('cPie'),{
+    type:'pie',
+    data:{labels:['パフォーマンス','プレゼンティーズム'],
+      datasets:[{data:[e.perf,e.pre],backgroundColor:['#2BBFA8','#A8E6DC'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.label+': '+c.parsed+'%';}}}}}
+  });
+
+  // 部署内 項目別順位グラフ
+  var grid=document.getElementById('rank-grid');
+  grid.innerHTML='';
+  RADAR_FULL.forEach(function(label,idx){
+    var cid='cRank'+idx;
+    var div=document.createElement('div');
+    div.className='rp';
+    div.innerHTML=
+      '<div class="rp-title">'+label+'</div>'+
+      '<div class="rp-sub">'+e.rR[idx]+'位 / '+e.dT+'名中</div>'+
+      '<div style="position:relative;height:165px;"><canvas id="'+cid+'"></canvas></div>';
+    grid.appendChild(div);
+    var names=e.dM.map(function(m){return m.n===e.name?'★'+m.n:m.n;});
+    var vals=e.dM.map(function(m){return m.r[idx];});
+    var colors=e.dM.map(function(m){return m.n===e.name?'#1A3A8F':'#4DD9C0';});
+    CH['r'+idx]=new Chart(document.getElementById(cid),{
+      type:'bar',
+      data:{labels:names,datasets:[{data:vals,backgroundColor:colors,borderRadius:3,borderSkipped:false}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return Math.round(c.parsed.y)+'点';}}}},
+        scales:{
+          x:{ticks:{color:'#444',font:{size:9},maxRotation:40},grid:{display:false}},
+          y:{min:0,max:100,ticks:{color:'#888',font:{size:9},callback:function(v){return v+'点';}},grid:{color:'rgba(0,0,0,0.06)'}}
+        }
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>
